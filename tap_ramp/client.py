@@ -34,7 +34,7 @@ class RampStream(RESTStream):
             params["start"] = next_page_token
         if self.limit:
             params["page_size"] = self.limit
-        if self.replication_key and context is not None:
+        if self.replication_key:
             start_date = self.get_starting_time(context, is_inclusive=True)
             if start_date:
                 params["from_created_at"] = start_date.strftime(self.replication_format)
