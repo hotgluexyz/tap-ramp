@@ -78,7 +78,13 @@ class BillsStream(RampStream):
                 th.Property("payment_method", th.StringType),
                 th.Property("payment_date", th.StringType),
                 th.Property("effective_date", th.StringType),
-                th.Property("trace_id", th.StringType),
+                th.Property(
+                    "trace_id",
+                    th.ObjectType(
+                        th.Property("descriptor", th.StringType),
+                        th.Property("trace_id", th.StringType),
+                    ),
+                ),
                 th.Property(
                     "amount",
                     th.ObjectType(
@@ -141,9 +147,91 @@ class BillsStream(RampStream):
         th.Property("invoice_urls", th.ArrayType(th.StringType)),
         th.Property("purchase_order_ids", th.ArrayType(th.StringType)),
         th.Property("item_receipt_ids", th.ArrayType(th.StringType)),
-        th.Property("applied_vendor_credits", th.ArrayType(th.StringType)),
-        th.Property("inventory_line_items", th.ArrayType(th.StringType)),
-        th.Property("accounting_field_selections", th.ArrayType(th.StringType)),
+        th.Property(
+            "applied_vendor_credits",
+            th.ArrayType(
+                th.ObjectType(
+                    th.Property("id", th.StringType),
+                    th.Property(
+                        "amount",
+                        th.ObjectType(
+                            th.Property("amount", th.IntegerType),
+                            th.Property("currency_code", th.StringType),
+                            th.Property("minor_unit_conversion_rate", th.IntegerType),
+                        ),
+                    ),
+                )
+            ),
+        ),
+        th.Property(
+            "inventory_line_items",
+            th.ArrayType(
+                th.ObjectType(
+                    th.Property("memo", th.StringType),
+                    th.Property("purchase_order_line_item_id", th.StringType),
+                    th.Property("item_receipt_line_item_ids", th.ArrayType(th.StringType)),
+                    th.Property("quantity", th.NumberType),
+                    th.Property(
+                        "amount",
+                        th.ObjectType(
+                            th.Property("amount", th.IntegerType),
+                            th.Property("currency_code", th.StringType),
+                            th.Property("minor_unit_conversion_rate", th.IntegerType),
+                        ),
+                    ),
+                    th.Property(
+                        "unit_price",
+                        th.ObjectType(
+                            th.Property("amount", th.IntegerType),
+                            th.Property("currency_code", th.StringType),
+                            th.Property("minor_unit_conversion_rate", th.IntegerType),
+                        ),
+                    ),
+                    th.Property(
+                        "accounting_field_selections",
+                        th.ArrayType(
+                            th.ObjectType(
+                                th.Property("id", th.StringType),
+                                th.Property("name", th.StringType),
+                                th.Property("external_id", th.StringType),
+                                th.Property("external_code", th.StringType),
+                                th.Property("provider_name", th.StringType),
+                                th.Property(
+                                    "category_info",
+                                    th.ObjectType(
+                                        th.Property("id", th.StringType),
+                                        th.Property("name", th.StringType),
+                                        th.Property("type", th.StringType),
+                                        th.Property("external_id", th.StringType),
+                                    ),
+                                ),
+                            )
+                        ),
+                    ),
+                )
+            ),
+        ),
+        th.Property(
+            "accounting_field_selections",
+            th.ArrayType(
+                th.ObjectType(
+                    th.Property("id", th.StringType),
+                    th.Property("name", th.StringType),
+                    th.Property("external_id", th.StringType),
+                    th.Property("external_code", th.StringType),
+                    th.Property("provider_name", th.StringType),
+                    th.Property(
+                        "category_info",
+                        th.ObjectType(
+                            th.Property("id", th.StringType),
+                            th.Property("name", th.StringType),
+                            th.Property("type", th.StringType),
+                            th.Property("external_id", th.StringType),
+                        ),
+                    ),
+                )
+            ),
+        ),
     ).to_dict()
 
 
@@ -192,8 +280,8 @@ class AttachmentsStream(RampStream):
     def _download_file(self, bill_id: str, url: str) -> dict:
         """Download a single attachment and return a record with metadata."""
         file_name = self._filename_from_url(url, bill_id)
-        file_path = self._output_folder(bill_id) / file_name
         try:
+            file_path = self._output_folder(bill_id) / file_name
             response = requests.get(url, timeout=30)
             if response.status_code == 404:
                 return {
