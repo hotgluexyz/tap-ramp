@@ -1,7 +1,9 @@
 """REST client handling, including RampStream base class."""
 
 from typing import Any, Dict, Optional
+from urllib.parse import parse_qs, urlparse
 
+import requests
 from hotglue_singer_sdk.streams import RESTStream
 from memoization import cached
 
@@ -24,6 +26,22 @@ class RampStream(RESTStream):
     def authenticator(self) -> RampAuthenticator:
         """Return a new authenticator object."""
         return RampAuthenticator.create_for_stream(self)
+
+    def get_next_page_token(
+        self,
+        response: requests.Response,
+        previous_token: Optional[Any],
+    ) -> Optional[Any]:
+        """Extract the cursor from Ramp's page.next URL."""
+        next_token = super().get_next_page_token(
+            response=response,
+            previous_token=previous_token,
+        )
+        if isinstance(next_token, str) and next_token.startswith("http"):
+            start_values = parse_qs(urlparse(next_token).query).get("start")
+            if start_values:
+                return start_values[0]
+        return next_token
 
     def get_url_params(
         self, context: Optional[dict], next_page_token: Optional[Any]
